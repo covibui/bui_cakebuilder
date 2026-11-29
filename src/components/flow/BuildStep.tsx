@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Bundle } from '@/lib/repo';
-import { bakeTimeline, componentGaps, planComponents, shoppingList } from '@/lib/plan';
+import { bakeTimeline, componentGaps, planComponents, shoppingList, squeezedParts } from '@/lib/plan';
+import { saveProject } from '@/lib/repo';
+import { Sticker } from './TypeStep';
 import { displayAmount } from '@/lib/units';
 import { DESSERT_LABEL } from '@/lib/templates';
 import { processTips } from '@/lib/processRules';
@@ -14,10 +16,32 @@ import { CitationKey, CitationProvider, CitedText, CrossSection, Mark, UnitToggl
 import { HandoffPanel, RecipeSource } from '@/components/sources';
 import type { StepProps } from './ProjectFlow';
 
-type Tab = 'recipe' | 'shop' | 'time';
+type Tab = 'recipe' | 'section' | 'shop' | 'time';
+
+/** Loading: the cake sticker, a flash, then the polaroid of the cut cake. Once per project per session. */
+function useBakeIntro(id: string) {
+  // BuildStep only mounts in the browser (the project loads from IndexedDB), so storage is safe here.
+  const [on, setOn] = useState(() => {
+    try {
+      const key = `intro:${id}`;
+      const seen = sessionStorage.getItem(key) === '1' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sessionStorage.setItem(key, '1');
+      return !seen;
+    } catch {
+      return false; // storage off: skip the intro
+    }
+  });
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(() => setOn(false), 1600);
+    return () => clearTimeout(t);
+  }, [on]);
+  return on;
+}
 
 export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps) {
   const p = bundle.project;
+  const intro = useBakeIntro(p.id);
   const [tab, setTab] = useState<Tab>('recipe');
   const [editing, setEditing] = useState<string | null>(null);
   const [pref, setPref] = useUnitPref();
@@ -27,14 +51,44 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
   const shop = shoppingList(plans);
   const days = bakeTimeline(p, bundle.components);
   const missing = included.filter((c) => !c.recipeId);
+  const squeezed = squeezedParts(p, bundle.components);
   const tips = processTips(p);
   const pans = p.size.shape === 'sheet' ? '9×13 in sheet' : p.size.shape === 'jelly-roll' ? '10×15 in jelly roll pan' : p.size.shape === 'bundt' || p.size.shape === 'tube' ? `${p.size.tiers[0]?.sizeIn ?? 10} in ${p.size.shape} pan` : p.size.tiers.map((t) => (p.size.shape === 'cupcake' ? `${t.sizeIn} cupcakes` : `${t.sizeIn} in ${p.size.shape} × ${t.layers}`)).join(' + ');
 
   const dayLabel = (c: Component) => days.find((d) => d.offset === c.makeAheadDay)?.label;
 
+  const editingComp = included.find((c) => c.id === editing);
+  if (editingComp) {
+    const plan = plans.find((x) => x.component.id === editingComp.id);
+    return (
+      <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+        <div><Button quiet small onClick={() => setEditing(null)}>← Back to your build</Button></div>
+        <div className="flex flex-col gap-1">
+          <H1>Change the {editingComp.name.toLowerCase()} recipe</H1>
+          <p className="text-espresso-muted">Paste a link, ask AI, or type your own. Amounts rescale to your pans.</p>
+        </div>
+        <Card tape="gingham"><RecipeSource component={editingComp} recipe={plan?.recipe} onDone={() => setEditing(null)} /></Card>
+      </section>
+    );
+  }
+
+  if (intro) {
+    return (
+      <div role="status" aria-label="Building your cake" className="grid min-h-[60vh] place-items-center">
+        <div className="bake-intro relative">
+          <Sticker name="round" size={120} className="bake-intro-cake" />
+          <span aria-hidden className="bake-intro-flash" />
+          <figure className="bake-intro-polaroid absolute inset-0 m-auto h-fit w-56 -rotate-2 bg-paper p-3 pb-10 shadow-polaroid">
+            <CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} />
+          </figure>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <CitationProvider>
-      <section className="flex flex-col gap-6">
+      <section className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1">
             <H1>{p.title}</H1>
@@ -46,19 +100,15 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
           <UnitToggle pref={pref} setPref={setPref} />
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
-          <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
-            <Card tape="rose" label="Cross-section">
-              <CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} />
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button small onClick={() => go('comp')}>Edit what’s inside</Button>
-                <Button small onClick={() => go('size')}>Edit size</Button>
-              </div>
-            </Card>
-          </aside>
+        <figure className="mx-auto flex w-full max-w-sm -rotate-1 flex-col gap-3 bg-paper p-4 shadow-polaroid">
+          <CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} />
+          <figcaption className="flex justify-center">
+            <Button small onClick={() => go(p.buildMode === 'blank' ? 'blank' : 'comp')}>✎ Edit cake</Button>
+          </figcaption>
+        </figure>
 
-          <div className="flex min-w-0 flex-col gap-5">
-            <Segmented label="View" value={tab} onChange={setTab} options={[['recipe', 'Written recipe'], ['shop', 'Shopping list'], ['time', 'Bake timeline']]} />
+        <div className="flex min-w-0 flex-col gap-5">
+            <Segmented label="View" value={tab} onChange={setTab} options={[['recipe', 'Written recipe'], ['section', '2D cross-section'], ['shop', 'Shopping list'], ['time', 'Bake timeline']]} />
 
             {gaps.map((g) => <Note key={g} tone="warn">{g}</Note>)}
             {tips.length > 0 && (
@@ -127,8 +177,18 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
               </div>
             )}
 
+            {tab === 'section' && (
+              <Card tape="rose" label="2D cross-section" className="flex flex-col items-center gap-3">
+                <CrossSection components={bundle.components} size={p.size} form={sectionForm(p) === 'swirl' ? 'swirl' : 'stack'} scale={1.8} />
+                <ul className="flex w-full flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+                  {included.map((c) => <li key={c.id} className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-3 rounded-full" style={{ background: `var(--${closestCakeColor(c.name, c.kind)})` }} />{c.name}</li>)}
+                </ul>
+              </Card>
+            )}
+
             {tab === 'shop' && (
-              <Card tape="latte" label="Shopping list">
+              <div className="torn-page bg-paper px-5 pb-6 pt-8 shadow-paper">
+                <p className="mb-3 font-display text-xl font-bold">Shopping list</p>
                 {shop.length === 0 ? (
                   <p className="text-espresso-muted">Add recipes to build the shopping list.</p>
                 ) : (
@@ -144,10 +204,18 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
                     ))}
                   </ul>
                 )}
-              </Card>
+              </div>
             )}
 
             {tab === 'time' && (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <FieldLabel>Bake over</FieldLabel>
+                  <Segmented label="Bake days" value={p.bakeDays ? String(p.bakeDays) as '1' | '2' | '3' : undefined} onChange={(v) => saveProject({ ...p, bakeDays: Number(v) as 1 | 2 | 3 })} options={[['1', '1 day'], ['2', '2 days'], ['3', '3 days']]} />
+                </div>
+                {squeezed.length > 0 && (
+                  <Note tone="warn">Tight: {squeezed.map((c) => c.name.toLowerCase()).join(', ')} usually {squeezed.length > 1 ? 'need' : 'needs'} more lead time to chill or set. Moved to the first bake day.</Note>
+                )}
               <ol className="flex flex-col gap-5">
                 {days.map((d, i) => (
                   <li key={d.offset}>
@@ -167,12 +235,12 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
                   </li>
                 ))}
               </ol>
+              </div>
             )}
 
             <NextRow hint={plans.length === 0 ? 'Add recipes to start baking.' : `Next: cook mode, step by step${days[0] ? `, starting ${days[0].label.toLowerCase()}` : ''}.`}>
               <Button primary onClick={() => go('cook')} disabled={plans.length === 0}>Start baking →</Button>
             </NextRow>
-          </div>
         </div>
       </section>
     </CitationProvider>

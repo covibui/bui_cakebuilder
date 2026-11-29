@@ -194,7 +194,7 @@ export function AppBar({ title, saved, children }: { title?: string; saved?: boo
 }
 
 /** Folder tabs for the wizard. Done = pistachio, current = taller rose tab. */
-export function StepTabs<T extends string>({ steps, current, onGo }: { steps: [T, string][]; current: number; onGo: (s: T) => void }) {
+export function StepTabs<T extends string>({ steps, current, onGo, start = 1 }: { steps: [T, string][]; current: number; onGo: (s: T) => void; start?: number }) {
   return (
     <nav aria-label="Steps" className="-mx-5 overflow-x-auto px-5">
       <ol className="flex min-w-max items-end gap-1.5 border-b-[3px] border-rose">
@@ -210,7 +210,7 @@ export function StepTabs<T extends string>({ steps, current, onGo }: { steps: [T
               )}
             >
               <span className={cx('inline-flex h-6 w-6 items-center justify-center rounded-full text-xs', i === current ? 'bg-ribbon text-white' : 'bg-paper')}>
-                {i < current ? '✓' : i + 1}
+                {i < current ? '✓' : i + start}
               </span>
               {label}
             </button>

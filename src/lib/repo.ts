@@ -2,19 +2,19 @@
 
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, newId } from './db';
-import type { BakeLog, BasePan, Citation, Component, Flavor, Project, Recipe } from './types';
+import type { BakeLog, BasePan, BuildMode, Citation, Component, Flavor, Project, Recipe } from './types';
 import type { HandoffReply } from './handoff';
 import type { LinkedRecipe } from './recipeLink';
 import { parseIngredientLine } from './ingredientLine';
 import { applyBakeLog } from './bakeLog';
-import { componentTemplates } from './templates';
+import { componentTemplates, type ComponentTemplate } from './templates';
 import { cakeStyle } from './styles';
 import { suggestTiers } from './scaling';
 
-export function blankProject(): Project {
+export function blankProject(buildMode: BuildMode = 'know'): Project {
   const now = Date.now();
   return {
-    id: newId(), title: 'New cake', titleIsCustom: false, dessertType: 'cake', status: 'planning', buildMode: 'know',
+    id: newId(), title: 'New cake', titleIsCustom: false, dessertType: 'cake', status: 'planning', buildMode,
     request: { forWho: '', occasion: '', date: '', servings: null, words: '' },
     flavors: { primary: null, pairings: [], custom: [] },
     size: { shape: 'round', tiers: suggestTiers(12), justEnough: true },
@@ -22,8 +22,8 @@ export function blankProject(): Project {
   };
 }
 
-export async function createProject(): Promise<string> {
-  const p = blankProject();
+export async function createProject(buildMode: BuildMode = 'know'): Promise<string> {
+  const p = blankProject(buildMode);
   await db().projects.add(p);
   return p.id;
 }
@@ -83,6 +83,26 @@ export async function addComponent(projectId: string, name: string) {
   await db().components.add({
     id: newId(), projectId, kind: 'other', name, why: 'Added by you', tag: 'mine', included: true, makeAheadDay: -1, recipeId: null, feeds: [],
   });
+}
+
+/** Add a suggested part (blank builder starters, "goes with your cake"). */
+export async function addFromTemplate(projectId: string, t: ComponentTemplate, order: number) {
+  await db().components.add({ ...t, included: true, tag: 'suggested', id: newId(), projectId, recipeId: null, feeds: [], order });
+}
+
+/** Parts in the user's order: saved order first, then creation order. */
+export function orderedParts(comps: Component[]): Component[] {
+  return comps.map((c, i) => ({ c, k: c.order ?? i })).sort((a, b) => a.k - b.k).map((x) => x.c);
+}
+
+/** Swap a part with its neighbour and save positions for the whole list. */
+export async function moveComponent(comps: Component[], id: string, dir: -1 | 1) {
+  const list = orderedParts(comps);
+  const i = list.findIndex((c) => c.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await db().components.bulkPut(list.map((c, k) => ({ ...c, order: k })));
 }
 
 /** Store a validated AI reply: one recipe per component, matched to existing components by kind. */

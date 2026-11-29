@@ -2,18 +2,20 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { AppBar, Button, ButtonLink, Card, H1, Page, Tag } from '@/components/ui';
 import { IsoPreview } from '@/components/recipe';
 import { createProject, useFlavors, useProjects } from '@/lib/repo';
 import { DESSERT_LABEL } from '@/lib/templates';
-import type { Flavor, Project } from '@/lib/types';
+import type { BuildMode, Flavor, Project } from '@/lib/types';
+import { START_OPTIONS, firstStep } from '@/lib/flows';
 
 const STATUS = { planning: 'Planning', baking: 'Baking', baked: 'Baked' } as const;
 const TAPES = ['gingham', 'rose', 'pistachio', 'latte'] as const;
 
 function SavedCake({ p, flavor, i }: { p: Project; flavor?: Flavor; i: number }) {
   const fresh = p.status === 'planning' && p.title.startsWith('New');
-  const build = `/project?id=${p.id}&step=${fresh ? 'request' : 'build'}`;
+  const build = `/project?id=${p.id}&step=${fresh ? firstStep(p.buildMode) : 'build'}`;
   const color = flavor ? `var(--${flavor.color})` : 'var(--cake-vanilla)';
   return (
     <Card tape={TAPES[i % TAPES.length]} className="flex h-full flex-col gap-1">
@@ -40,29 +42,51 @@ function SavedCake({ p, flavor, i }: { p: Project; flavor?: Flavor; i: number })
   );
 }
 
-export default function Home() {
+/** Three ways in. The chosen card's Start is the primary button; buttons sit centered. */
+function StartOptions() {
   const router = useRouter();
+  const [mode, setMode] = useState<BuildMode>('know');
+  const start = async (m: BuildMode) => {
+    const id = await createProject(m);
+    router.push(`/project?id=${id}&step=${firstStep(m)}`);
+  };
+  return (
+    <ul id="start" className="grid scroll-mt-24 gap-6 pt-2 sm:grid-cols-3">
+      {START_OPTIONS.map((o) => (
+        <li key={o.mode}>
+          <Card tape={o.tape} selected={mode === o.mode} className="flex h-full flex-col gap-2">
+            <button type="button" className="flex flex-col gap-2 text-left" onClick={() => setMode(o.mode)} aria-pressed={mode === o.mode}>
+              <span className="font-display text-xl font-bold leading-[30px] tracking-[-.22px]">{o.title}</span>
+              <span className="text-sm">{o.text}</span>
+              <span className="text-xs text-espresso-muted">{o.then}</span>
+            </button>
+            <div className="mt-auto flex justify-center pt-2">
+              <Button primary={mode === o.mode} onClick={() => start(o.mode)}>Start</Button>
+            </div>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function Home() {
   const projects = useProjects();
   const flavors = useFlavors() ?? [];
-
-  const start = async () => {
-    const id = await createProject();
-    router.push(`/project?id=${id}&step=request`);
-  };
 
   return (
     <>
       <AppBar>
         <ButtonLink href="/logs" small>Bake log</ButtonLink>
-        <Button primary small onClick={start}>+ New cake</Button>
+        <ButtonLink href="/#start" primary small>+ New cake</ButtonLink>
       </AppBar>
       <Page>
         {projects === undefined ? null : projects.length === 0 ? (
-          <section className="grid min-h-[70vh] items-center gap-8 py-6 md:grid-cols-[1fr_minmax(0,22rem)]">
+          <>
+          <section className="grid items-center gap-8 py-6 md:grid-cols-[1fr_minmax(0,22rem)]">
             <div className="flex flex-col gap-3">
               <p className="font-display text-[50px] font-bold leading-[57px] tracking-[-.16px]">Let&apos;s build a cake</p>
-              <p className="max-w-md text-espresso-muted">Start with who it&apos;s for and what they asked for. Flavor first, form last. Every amount shows where it came from.</p>
-              <div><Button primary onClick={start}>+ New cake</Button></div>
+              <p className="max-w-md text-espresso-muted">Shape first, flavor next. Every amount shows where it came from. Pick how you want to start.</p>
             </div>
             <figure className="relative mx-auto w-full max-w-xs -rotate-2 bg-paper p-3.5 pb-12 shadow-polaroid">
               <IsoPreview />
@@ -71,9 +95,13 @@ export default function Home() {
               <span aria-hidden className="absolute -right-3 -top-2 block h-5 w-20 rotate-12 [background:repeating-linear-gradient(90deg,rgba(255,255,255,.4)_0_5px,transparent_5px_10px),var(--rose)]" />
             </figure>
           </section>
+          <StartOptions />
+          </>
         ) : (
           <>
-            <H1>Your cakes</H1>
+            <H1>Start a cake</H1>
+            <StartOptions />
+            <H1 className="pt-4">Your cakes</H1>
             <ul className="grid gap-6 pt-2 sm:grid-cols-2 lg:grid-cols-3">
               {projects.map((p, i) => (
                 <li key={p.id}>

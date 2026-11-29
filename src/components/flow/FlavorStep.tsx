@@ -12,7 +12,7 @@ import type { StepProps } from './ProjectFlow';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').trim();
 
-export default function FlavorStep({ bundle, go }: { bundle: Bundle } & StepProps) {
+export default function FlavorStep({ bundle, next: nextStep }: { bundle: Bundle } & StepProps) {
   const p = bundle.project;
   const flavors = useFlavors() ?? [];
   const [custom, setCustom] = useState('');
@@ -63,7 +63,7 @@ export default function FlavorStep({ bundle, go }: { bundle: Bundle } & StepProp
 
   const next = async () => {
     if (bundle.components.length === 0) await resetComponents(p, flavors);
-    go('comp');
+    nextStep();
   };
 
   const taste = (['sweet', 'sour', 'salty', 'bitter', 'umami'] as const).map((k) => ({
@@ -76,7 +76,7 @@ export default function FlavorStep({ bundle, go }: { bundle: Bundle } & StepProp
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <H1>Flavors first</H1>
+        <H1>Flavors</H1>
         {p.request.words && (
           <p className="text-espresso-muted">They said: “{p.request.words}”{heard.length > 0 && <> · heard <b className="text-espresso">{heard.map((f) => f.name).join(', ')}</b></>}</p>
         )}
