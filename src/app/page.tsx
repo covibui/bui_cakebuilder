@@ -37,7 +37,10 @@ function SavedCake({ p, flavor, i }: { p: Project; flavor?: Flavor; i: number })
       <div className="mt-auto flex flex-wrap gap-2">
         <ButtonLink href={build} primary small>{fresh ? 'Keep planning' : 'Open build'}</ButtonLink>
         {!fresh && <ButtonLink href={`/project?id=${p.id}&step=cook`} small>Bake again</ButtonLink>}
+        {!fresh && <ButtonLink href={`/project?id=${p.id}&step=${p.buildMode === 'blank' ? 'blank' : 'comp'}`} small>✎ Edit</ButtonLink>}
       </div>
+      {/* Notes are optional and never forced right after baking (the hardest part of testing). */}
+      {p.status === 'baked' && <Link href={`/project?id=${p.id}&step=log`} className="mt-1 text-[13px] font-bold text-espresso-muted underline underline-offset-2">How did it go? Add notes, whenever you like</Link>}
     </Card>
   );
 }
@@ -101,9 +104,8 @@ export default function Home() {
           </>
         ) : (
           <>
-            <H1>Start a cake</H1>
-            <StartOptions />
-            <H1 className="pt-4">Your cakes</H1>
+            {/* Your cakes first: finishing a bake lands here. */}
+            <H1 className="self-start rounded-md bg-milk/90 px-3 py-1 backdrop-blur-sm">Your cakes</H1>
             <ul className="grid gap-6 pt-2 sm:grid-cols-2 lg:grid-cols-3">
               {projects.map((p, i) => (
                 <li key={p.id}>
@@ -111,6 +113,8 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            <H1 className="mt-4 self-start rounded-md bg-milk/90 px-3 py-1 backdrop-blur-sm">Start a new cake</H1>
+            <StartOptions />
           </>
         )}
       </Page>

@@ -248,3 +248,11 @@ export async function setHaveIt(id: string, name: string, have: boolean) {
   if (have) await db().kitchen.put({ id, name, updatedAt: Date.now() });
   else await db().kitchen.delete(id);
 }
+
+/** Edit one step's words while baking. Citation marks are dropped: the step is now the baker's own. */
+export async function editRecipeStep(recipeId: string, index: number, text: string) {
+  const r = await db().recipes.get(recipeId);
+  if (!r || !r.steps[index]) return;
+  const steps = r.steps.map((s, i) => (i === index ? { ...s, text } : s));
+  await db().recipes.put({ ...r, steps, updatedAt: Date.now() });
+}
