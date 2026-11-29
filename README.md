@@ -22,7 +22,7 @@ Home offers three ways to start. All three end on a short baking animation, then
 - **Inside (step 5)** is a 2D cross-section builder. Parts suggested from the chosen flavors carry the ✦ star; users add from the library, reorder, remove, and edit the selected layer.
 - **Blank builder** shows "Popular starters" (no star) on an empty cake, then "Goes with what's in your cake ✦" once parts are added.
 - **The cake render is the reward**: it appears only on Your build, after the wizard.
-- **Your build** is a vertical journal: build page on top, recipe page below with a fixed height; extra recipe cards fold out as panels. Views: written recipe, shopping list, bake timeline (1, 2 or 3 bake days), plus a 2D cross-section tab.
+- **Your build** is a vertical journal: build page on top, recipe page below with a fixed height; extra recipe cards fold out as panels. Views: written recipe, supplies (equipment + ingredients), bake timeline (1, 2 or 3 bake days), plus a 2D cross-section tab.
 - Sample cake across all screens: Layer cake for Sam, 24 servings, 2 tiers (6 in on 8 in).
 - **In the app:** all three ways in, the Type step, the tier diagram, the step 5 builder, the blank builder, the loading animation, Edit cake, the 2D tab, bake days and the torn shopping list match the screens. Not yet: the fixed-height recipe page with fold-out panels (the app shows one long column).
 - Type and shape icons are Bri's own sticker art in `public/stickers/`, cropped, not redrawn.
@@ -46,6 +46,7 @@ Home offers three ways to start. All three end on a short baking animation, then
 | `src/lib/ingredientLine.ts` | Reads "1 ½ cups sugar" lines from links and manual entry |
 | `src/lib/bakeLog.ts` | Bake log → your note leads the recipe, guesses become tested |
 | `src/lib/repo.ts` | Database operations and live-query hooks |
+| `src/lib/equipment.ts` | Equipment for Supplies, worked out from the cake (pans per tier, springform, mixer, boards and dowels…); owned tools live in the `kitchen` table |
 | `src/lib/flows.ts` | The three ways in: step order per start, step numbering, old-link redirects |
 | `src/components/flow/*` | The story: request → type → size → flavors → inside → build → cook → log |
 | `public/sw.js` | Offline: saved cakes and cook mode open with no connection |
