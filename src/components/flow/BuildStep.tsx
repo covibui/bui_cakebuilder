@@ -9,7 +9,7 @@ import { Sticker } from './TypeStep';
 import { displayAmount } from '@/lib/units';
 import { DESSERT_LABEL } from '@/lib/templates';
 import { processTips } from '@/lib/processRules';
-import { Button, Card, FieldLabel, H1, H2, NextRow, Note, Segmented, Tag } from '@/components/ui';
+import { Button, Card, FieldLabel, H1, H2, NextRow, Note, Segmented } from '@/components/ui';
 import { closestCakeColor } from '@/lib/cakeColors';
 import type { Component } from '@/lib/types';
 import { sectionForm } from '@/lib/styles';
@@ -22,39 +22,39 @@ function Supplies({ equipment, kitchen, children }: { equipment: EquipmentItem[]
   const must = equipment.filter((e) => e.need === 'must');
   const helps = equipment.filter((e) => e.need === 'helps');
   const missing = must.filter((e) => !kitchen.has(e.id));
-  const row = (e: EquipmentItem) => {
+  const row = (e: EquipmentItem, i: number) => {
     const have = kitchen.has(e.id);
     return (
-      <li key={e.id} className="flex gap-3 border-b border-dashed border-latte py-2.5">
-        <input type="checkbox" id={`have-${e.id}`} className="mt-1 h-5 w-5 shrink-0 accent-ribbon" checked={have} onChange={() => setHaveIt(e.id, e.name, !have)} />
-        <label htmlFor={`have-${e.id}`} className={`min-w-0 flex-1 ${have ? 'opacity-60' : ''}`}>
-          <b className={have ? 'line-through' : ''}>{e.name}{e.qty && e.qty > 1 ? ` × ${e.qty}` : ''}</b>
-          <span className="block text-sm">{e.why}</span>
-          {e.swap && !have && <span className="block text-xs text-espresso-muted">Don’t have it? {e.swap}</span>}
-          {e.usedBy.length > 0 && <span className="block text-xs text-espresso-muted">For: {e.usedBy.join(', ')}</span>}
+      <li key={e.id} className="flex gap-3 py-1.5">
+        <input type="checkbox" id={`have-${e.id}`} className="mt-1.5 h-5 w-5 shrink-0 accent-ribbon" style={{ rotate: `${[-2, 1.5, -1, 2][i % 4]}deg` }} checked={have} onChange={() => setHaveIt(e.id, e.name, !have)} />
+        <label htmlFor={`have-${e.id}`} className="min-w-0 flex-1">
+          <span className={`block font-hand text-2xl font-semibold leading-7 ${have ? 'line-through decoration-2 opacity-55' : ''}`}>{e.name}{e.qty && e.qty > 1 ? ` × ${e.qty}` : ''}</span>
+          <span className="block text-[13px] leading-[18px] text-espresso-muted">{e.why}</span>
+          {e.swap && !have && <span className="block font-hand text-lg leading-[22px] text-ribbon">Don’t have it? {e.swap}</span>}
         </label>
       </li>
     );
   };
   return (
-    <div className="torn-page bg-paper px-5 pb-6 pt-8 shadow-paper">
-      <p className="font-display text-xl font-bold">Supplies</p>
-      <p className="mb-4 text-sm text-espresso-muted">
-        {missing.length ? `${missing.length} must-have ${missing.length === 1 ? 'tool' : 'tools'} to get before you bake.` : 'You have every must-have tool.'} Tick what you own. It’s remembered for your next cake.
-      </p>
-      <section aria-labelledby="eq-h" className="mb-6">
-        <h3 id="eq-h" className="flex items-center gap-2 font-display text-lg font-bold">Equipment <Tag tone="rose">You’ll need</Tag></h3>
+    <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+      <section aria-labelledby="eq-h" className="min-w-0">
+        <h3 id="eq-h" className="font-hand text-4xl font-bold leading-10">Equipment</h3>
+        <p className="mb-2 text-sm text-espresso-muted">
+          {missing.length ? `${missing.length} to get before you bake.` : 'You have every must-have tool.'} Tick what you own. It’s remembered for your next cake.
+        </p>
         <ul>{must.map(row)}</ul>
         {helps.length > 0 && (
           <details className="mt-3">
-            <summary className="cursor-pointer text-sm font-bold">Makes it easier ({helps.length})</summary>
+            <summary className="cursor-pointer font-hand text-[22px] leading-[26px]">makes it easier ({helps.length})</summary>
             <ul>{helps.map(row)}</ul>
           </details>
         )}
       </section>
-      <section aria-labelledby="ing-h">
-        <h3 id="ing-h" className="font-display text-lg font-bold">Ingredients</h3>
-        {children}
+      <section aria-labelledby="ing-h" className="min-w-0 rotate-[.6deg] drop-shadow-[0_6px_10px_rgba(74,52,44,.18)]">
+        <div className="legal-pad py-8 pl-[52px] pr-5">
+          <h3 id="ing-h" className="mb-2 font-display text-xl font-bold">Ingredients</h3>
+          {children}
+        </div>
       </section>
     </div>
   );
@@ -124,8 +124,9 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
         <div className="bake-intro relative">
           <Sticker name="round" size={120} className="bake-intro-cake" />
           <span aria-hidden className="bake-intro-flash" />
-          <figure className="bake-intro-polaroid absolute inset-0 m-auto h-fit w-56 -rotate-2 bg-paper p-3 pb-10 shadow-polaroid">
-            <CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} />
+          <figure className="bake-intro-polaroid polaroid absolute inset-0 m-auto h-fit w-56 -rotate-2 shadow-polaroid">
+            <div className="polaroid-photo"><CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} bare /></div>
+            <figcaption className="polaroid-caption">your cake ♡</figcaption>
           </figure>
         </div>
       </div>
@@ -146,12 +147,16 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
           <UnitToggle pref={pref} setPref={setPref} />
         </header>
 
-        <figure className="mx-auto flex w-full max-w-sm -rotate-1 flex-col gap-3 bg-paper p-4 shadow-polaroid">
-          <CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} />
-          <figcaption className="flex justify-center">
-            <Button small onClick={() => go(p.buildMode === 'blank' ? 'blank' : 'comp')}>✎ Edit cake</Button>
-          </figcaption>
-        </figure>
+        <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3">
+          <figure className="polaroid w-full -rotate-1 shadow-polaroid">
+            <div className="polaroid-photo"><CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} bare /></div>
+            <figcaption className="polaroid-caption">{p.request.forWho ? `for ${p.request.forWho} ♡` : 'your cake ♡'}</figcaption>
+          </figure>
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+            {included.map((c) => <li key={c.id} className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-3 rounded-xs" style={{ background: `var(--${closestCakeColor(c.name, c.kind)})` }} />{c.name}</li>)}
+          </ul>
+          <Button small onClick={() => go(p.buildMode === 'blank' ? 'blank' : 'comp')}>✎ Edit cake</Button>
+        </div>
 
         <div className="flex min-w-0 flex-col gap-5">
             <Segmented label="View" value={tab} onChange={setTab} options={[['recipe', 'Written recipe'], ['section', '2D cross-section'], ['shop', 'Supplies'], ['time', 'Bake timeline']]} />
@@ -239,8 +244,8 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
                 ) : (
                   <ul>
                     {shop.map((it) => (
-                      <li key={`${it.name}|${it.unit}`} className="flex flex-wrap justify-between gap-3 border-b border-dashed border-latte py-2.5">
-                        <span>
+                      <li key={`${it.name}|${it.unit}`} className="flex justify-between gap-3 py-2">
+                        <span className="min-w-0">
                           <b>{it.name}</b>
                           <span className="block text-xs text-espresso-muted">{it.usedBy.join(', ')}</span>
                         </span>

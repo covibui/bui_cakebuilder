@@ -80,17 +80,19 @@ export default function Home() {
         <ButtonLink href="/logs" small>Bake log</ButtonLink>
         <ButtonLink href="/#start" primary small>+ New cake</ButtonLink>
       </AppBar>
+      {/* Home background: the kitchen illustration, table and cake journal anchored to the bottom. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-milk bg-[url(/kitchen.jpg)] bg-cover bg-bottom" />
       <Page>
         {projects === undefined ? null : projects.length === 0 ? (
           <>
           <section className="grid items-center gap-8 py-6 md:grid-cols-[1fr_minmax(0,22rem)]">
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 self-center rounded-lg bg-milk/85 p-5 backdrop-blur-sm">
               <p className="font-display text-[50px] font-bold leading-[57px] tracking-[-.16px]">Let&apos;s build a cake</p>
               <p className="max-w-md text-espresso-muted">Shape first, flavor next. Every amount shows where it came from. Pick how you want to start.</p>
             </div>
-            <figure className="relative mx-auto w-full max-w-xs -rotate-2 bg-paper p-3.5 pb-12 shadow-polaroid">
-              <IsoPreview />
-              <figcaption className="absolute inset-x-0 bottom-3 text-center font-display text-[15px] font-medium">your next cake</figcaption>
+            <figure className="polaroid mx-auto w-full max-w-xs -rotate-2 shadow-polaroid">
+              <div className="polaroid-photo"><IsoPreview /></div>
+              <figcaption className="polaroid-caption">your next cake</figcaption>
               <span aria-hidden className="absolute -left-3 -top-2 block h-5 w-20 -rotate-12 [background:repeating-linear-gradient(90deg,rgba(255,255,255,.4)_0_5px,transparent_5px_10px),var(--pistachio)]" />
               <span aria-hidden className="absolute -right-3 -top-2 block h-5 w-20 rotate-12 [background:repeating-linear-gradient(90deg,rgba(255,255,255,.4)_0_5px,transparent_5px_10px),var(--rose)]" />
             </figure>

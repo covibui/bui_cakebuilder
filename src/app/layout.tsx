@@ -10,6 +10,8 @@ import "@fontsource/nunito/400.css";
 import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
 import "@fontsource/nunito/800.css";
+import "@fontsource/caveat/600.css";
+import "@fontsource/caveat/700.css";
 import "./globals.css";
 import RegisterSW from "@/components/RegisterSW";
 
