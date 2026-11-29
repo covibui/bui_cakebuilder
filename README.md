@@ -1,6 +1,6 @@
 # Cake Builder
 
-A personal PWA for planning ambitious cakes, cheesecakes, tarts and ice cream cakes. You pick flavors, then components, then size. The app gives you scaled recipes with cited sources, a shopping list and a bake timeline.
+A personal PWA for planning ambitious cakes, cheesecakes, tarts and ice cream cakes. You pick the type, size, flavors and what goes inside (or build it layer by layer). The app gives you scaled recipes with cited sources, a shopping list and a bake timeline.
 
 ## v1 decisions
 - **PWA**: Next.js (App Router) + Tailwind, hosted on Vercel free tier.
@@ -9,6 +9,22 @@ A personal PWA for planning ambitious cakes, cheesecakes, tarts and ice cream ca
 - **Units**: cups by default with a grams toggle, grams always when a scale is needed, °F always.
 
 The full data model lives in the "Cake Builder — Data Model v1" doc.
+
+## Flows (hi-fi design)
+Home offers three ways to start. All three end on a short baking animation, then Your build.
+
+| Start | Steps |
+| --- | --- |
+| Inspire me | Request (5 questions) → Type → Size & servings → Flavors → Inside |
+| I know what I want | Type → Size & servings → Flavors → Inside (steps 2–5; no Request) |
+| Blank builder | One screen: shape, size, servings and tiers, then stack parts in a 2D cross-section |
+
+- **Inside (step 5)** is a 2D cross-section builder. Parts suggested from the chosen flavors carry the ✦ star; users add from the library, reorder, remove, and edit the selected layer.
+- **Blank builder** shows "Popular starters" (no star) on an empty cake, then "Goes with what's in your cake ✦" once parts are added.
+- **The cake render is the reward**: it appears only on Your build, after the wizard.
+- **Your build** is a vertical journal: build page on top, recipe page below with a fixed height; extra recipe cards fold out as panels. Views: written recipe, shopping list, bake timeline (1, 2 or 3 bake days), plus a 2D cross-section tab.
+- Sample cake across all screens: Layer cake for Sam, 24 servings, 2 tiers (6 in on 8 in).
+- Screens, site map and drafts: the "Cake Builder — Hi-fi Screens" design canvas (desktop 1280, tablet 768, phone 390).
 
 ## Code map
 | File | What it does |
@@ -28,7 +44,7 @@ The full data model lives in the "Cake Builder — Data Model v1" doc.
 | `src/lib/ingredientLine.ts` | Reads "1 ½ cups sugar" lines from links and manual entry |
 | `src/lib/bakeLog.ts` | Bake log → your note leads the recipe, guesses become tested |
 | `src/lib/repo.ts` | Database operations and live-query hooks |
-| `src/components/flow/*` | The story: request → how to build → flavors → inside → size → build → cook → log |
+| `src/components/flow/*` | The story: request → type → size → flavors → inside → build → cook → log |
 | `public/sw.js` | Offline: saved cakes and cook mode open with no connection |
 
 ## Run
