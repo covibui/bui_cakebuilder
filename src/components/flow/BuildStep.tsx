@@ -17,6 +17,19 @@ import { CitationKey, CitationProvider, CitedText, CrossSection, Mark, UnitToggl
 import { HandoffPanel, RecipeSource } from '@/components/sources';
 import type { StepProps } from './ProjectFlow';
 
+/** Built from a request: a small pink envelope with their words sticking out. */
+function RequestEnvelope({ who, words }: { who: string; words: string }) {
+  return (
+    <div role="img" aria-label={`${who || 'Their'} original request: ${words}`} className="absolute -bottom-8 -right-3 z-[3] h-[124px] w-[124px] rotate-[7deg] scale-[.85] sm:-left-16 sm:bottom-6 sm:right-auto sm:-rotate-[8deg] sm:scale-100">
+      <div className="absolute inset-x-2.5 top-0 h-[90px] -rotate-[4deg] overflow-hidden border border-latte bg-paper px-2 py-1.5 font-hand text-base font-semibold leading-[17px] shadow-sm">
+        {who ? `${who}: ` : ''}“{words}”
+      </div>
+      <div className="absolute inset-x-0 bottom-0 h-[66px] rounded bg-rose shadow-[0_4px_8px_rgba(74,52,44,.2)] [background:linear-gradient(to_top_right,#EBB2BC_50%,transparent_50.5%)_left/50%_100%_no-repeat,linear-gradient(to_top_left,#EBB2BC_50%,transparent_50.5%)_right/50%_100%_no-repeat,var(--rose)]" />
+      <span aria-hidden className="absolute bottom-5 left-1/2 -ml-[9px] h-[18px] w-[18px] rounded-full bg-ribbon text-center text-[10px] leading-[18px] text-white">♥</span>
+    </div>
+  );
+}
+
 /** Supplies: equipment first (a missing springform stops the bake; groceries don't), then ingredients. */
 function Supplies({ equipment, kitchen, children }: { equipment: EquipmentItem[]; kitchen: Set<string>; children: React.ReactNode }) {
   const must = equipment.filter((e) => e.need === 'must');
@@ -151,6 +164,7 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
           <figure className="polaroid w-full -rotate-1 shadow-polaroid">
             <div className="polaroid-photo"><CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} bare /></div>
             <figcaption className="polaroid-caption">{p.request.forWho ? `for ${p.request.forWho} ♡` : 'your cake ♡'}</figcaption>
+            {p.request.words && <RequestEnvelope who={p.request.forWho} words={p.request.words} />}
           </figure>
           <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
             {included.map((c) => <li key={c.id} className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-3 rounded-xs" style={{ background: `var(--${closestCakeColor(c.name, c.kind)})` }} />{c.name}</li>)}
