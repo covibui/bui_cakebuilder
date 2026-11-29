@@ -82,17 +82,28 @@ export function dayLabel(offset: number, servingDate?: string): string {
   return `${-offset} days before`;
 }
 
+/** With a 1, 2 or 3 day bake, earlier make-ahead days fold into the first bake day. */
+export function clampDay(project: Pick<Project, 'bakeDays'>, offset: number): number {
+  return project.bakeDays ? Math.max(offset, 1 - project.bakeDays) : offset;
+}
+
+/** Parts that need more lead time than the chosen bake days allow. */
+export function squeezedParts(project: Project, components: Component[]): Component[] {
+  return components.filter((c) => c.included && clampDay(project, c.makeAheadDay) !== c.makeAheadDay);
+}
+
 /** Group components by make-ahead day; assembly is always last on serving day. */
 export function bakeTimeline(project: Project, components: Component[]): TimelineDay[] {
   const included = components.filter((c) => c.included);
   const rules = processTasks(project);
-  const offsets = [...new Set([...included.map((c) => c.makeAheadDay), ...rules.map((r) => r.offset), 0])].sort((a, b) => a - b);
+  const day = (o: number) => clampDay(project, o);
+  const offsets = [...new Set([...included.map((c) => day(c.makeAheadDay)), ...rules.map((r) => day(r.offset)), 0])].sort((a, b) => a - b);
   return offsets.map((offset) => ({
     offset,
     label: dayLabel(offset, project.request.date || undefined),
     tasks: [
-      ...included.filter((c) => c.makeAheadDay === offset).map((c) => ({ componentId: c.id, text: `Make the ${c.name.toLowerCase()}` })),
-      ...rules.filter((r) => r.offset === offset).map((r) => ({ componentId: null, text: r.text, sourceUrl: r.source.url })),
+      ...included.filter((c) => day(c.makeAheadDay) === offset).map((c) => ({ componentId: c.id, text: `Make the ${c.name.toLowerCase()}` })),
+      ...rules.filter((r) => day(r.offset) === offset).map((r) => ({ componentId: null, text: r.text, sourceUrl: r.source.url })),
       ...(offset === 0 ? [{ componentId: null, text: assemblyText(project) }] : []),
     ],
   }));

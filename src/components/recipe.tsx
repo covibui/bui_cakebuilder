@@ -5,7 +5,7 @@ import type { Citation, Component, Size } from '@/lib/types';
 import { parseMarks } from '@/lib/citations';
 import { crossSection, rollSpiral } from '@/lib/stack';
 import { CAKE_COLORS, cakeColorStyle } from '@/lib/cakeColors';
-import { buildIsoCake, buildIsoSlice, isoCakeInner, type IsoBand, type IsoCake, type IsoPattern } from '@/lib/isoCake';
+import { buildIsoCake, isoCakeInner, type IsoBand, type IsoCake, type IsoPattern } from '@/lib/isoCake';
 import type { Band } from '@/lib/stack';
 import type { UnitPref } from '@/lib/units';
 import { Button } from './ui';
@@ -212,23 +212,17 @@ export function IsoPreview() {
 
 /** Round cake in 3D with the front quarter cut away, or one slice. Layers carry their cake colors. */
 function IsoCrossSection({ components, size, highlight, labels }: { components: Component[]; size: Size; highlight?: string; labels: boolean }) {
-  const [view, setView] = useState<'cake' | 'slice'>('cake');
+  // The cut cake only; the flat 2D cross-section is its own tab on the build (replaces the old Slice view).
   const bands = crossSection(components, size);
   if (!bands.length) return <p className="text-espresso-muted">Turn on a component to see the cross-section.</p>;
   const iso: IsoBand[] = bands.map((b, i) => ({
     id: b.componentId, label: b.label, height: b.height, fill: `var(--${b.color})`, isFrosting: i === 0 && b.kind === 'frosting', pattern: patternFor(b, i),
   }));
-  const cake = view === 'cake' ? buildIsoCake(iso, { labels, highlight, board: 'var(--latte-light)' }) : buildIsoSlice(iso, { labels, highlight });
+  const cake = buildIsoCake(iso, { labels, highlight, board: 'var(--latte-light)' });
   const legend = [...new Map(bands.map((x) => [x.componentId, x])).values()];
   return (
     <figure className="w-full">
-      <div className="mb-2 flex gap-2" role="tablist" aria-label="Cross-section view">
-        {([['cake', 'Whole cake'], ['slice', 'Slice']] as const).map(([v, l]) => (
-          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-            className={`h-8 rounded-pill px-3.5 text-[13px] font-extrabold text-espresso shadow-sticker ${view === v ? 'bg-rose' : 'bg-paper'}`}>{l}</button>
-        ))}
-      </div>
-      <IsoSvg cake={cake} title={view === 'cake' ? 'Cake with a quarter cut away, showing the layers' : 'One slice, showing the layers'} />
+      <IsoSvg cake={cake} title="Cake with a quarter cut away, showing the layers" />
       {!labels && (
         <ul className="mt-2 flex flex-col gap-1 text-xs">
           {legend.map((x) => (
@@ -244,7 +238,7 @@ function IsoCrossSection({ components, size, highlight, labels }: { components: 
   );
 }
 
-export function CrossSection({ components, size, highlight, scale = 1.4, form = 'stack', labels = false }: { components: Component[]; size: Size; highlight?: string; scale?: number; form?: 'stack' | 'swirl' | 'iso'; labels?: boolean }) {
+export function CrossSection({ components, size, highlight, scale = 1.4, form = 'stack', labels = false, onSelect }: { components: Component[]; size: Size; highlight?: string; scale?: number; form?: 'stack' | 'swirl' | 'iso'; labels?: boolean; onSelect?: (componentId: string) => void }) {
   if (form === 'swirl') return <Swirl components={components} highlight={highlight} scale={Math.min(scale, 1.4) / 1.4} />;
   if (form === 'iso') return <IsoCrossSection components={components} size={size} highlight={highlight} labels={labels} />;
   const bands = crossSection(components, size);
@@ -255,14 +249,19 @@ export function CrossSection({ components, size, highlight, scale = 1.4, form = 
         {bands.map((b, i) => (
           <div
             key={i}
+            role={onSelect ? 'button' : undefined}
+            tabIndex={onSelect ? 0 : undefined}
+            aria-label={onSelect ? `Select ${b.label}` : undefined}
+            onClick={onSelect ? () => onSelect(b.componentId) : undefined}
+            onKeyDown={onSelect ? (e) => (e.key === 'Enter' || e.key === ' ') && onSelect(b.componentId) : undefined}
             style={{ height: Math.round(b.height * scale), ...cakeColorStyle(b.color) }}
-            className={`flex items-center justify-center border-b border-border-control text-xs ${b.componentId === highlight ? 'font-bold outline-3 outline-offset-[-3px] outline-ribbon' : ''}`}
+            className={`flex items-center justify-center border-b border-border-control text-xs ${onSelect ? 'cursor-pointer' : ''} ${b.componentId === highlight ? 'font-bold outline-3 outline-offset-[-3px] outline-ribbon' : ''}`}
           >
             {b.height * scale >= 14 ? b.label : ''}
           </div>
         ))}
       </div>
-      <figcaption className="mt-1 text-sm text-espresso-muted">Cross-section, top tier</figcaption>
+      <figcaption className="mt-1 text-sm text-espresso-muted">Cross-section, top tier{onSelect ? ' · tap a layer to select it' : ''}</figcaption>
     </figure>
   );
 }

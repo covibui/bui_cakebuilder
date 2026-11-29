@@ -11,12 +11,12 @@ const QUESTIONS: { key: keyof Request; ask: string; hint: string; type?: string 
   { key: 'forWho', ask: 'Who is it for?', hint: 'For example: my friend Sam' },
   { key: 'occasion', ask: 'What’s the occasion?', hint: 'For example: 30th birthday' },
   { key: 'date', ask: 'When is it?', hint: 'The day you serve it', type: 'date' },
-  { key: 'servings', ask: 'How many people?', hint: 'Servings drive the pan sizes', type: 'number' },
+  { key: 'servings', ask: 'How many people?', hint: 'For example: 24. Servings drive the pan sizes', type: 'number' },
   { key: 'words', ask: 'What did they ask for, in their words?', hint: 'For example: something lemony and bright, not too sweet' },
 ];
 
 /** One question at a time (I24). */
-export default function RequestStep({ bundle, go }: { bundle: Bundle } & StepProps) {
+export default function RequestStep({ bundle, next: nextStep }: { bundle: Bundle } & StepProps) {
   const p = bundle.project;
   const firstOpen = QUESTIONS.findIndex((q) => !String(p.request[q.key] ?? '').trim());
   const [i, setI] = useState(firstOpen < 0 ? QUESTIONS.length - 1 : firstOpen);
@@ -27,7 +27,7 @@ export default function RequestStep({ bundle, go }: { bundle: Bundle } & StepPro
     const v = q.key === 'servings' ? (value ? Number(value) : null) : value.trim();
     const request = { ...p.request, [q.key]: v };
     await saveProject({ ...p, request });
-    if (next >= QUESTIONS.length) return go('fork');
+    if (next >= QUESTIONS.length) return nextStep();
     setI(next);
     setValue(String(request[QUESTIONS[next].key] ?? ''));
   };
@@ -52,7 +52,7 @@ export default function RequestStep({ bundle, go }: { bundle: Bundle } & StepPro
           ) : (
             <Input id="q" type={q.type ?? 'text'} min={q.type === 'number' ? 1 : undefined} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
           )}
-          <NextRow hint={i === QUESTIONS.length - 1 ? 'Next: choose how you want to build.' : undefined}>
+          <NextRow hint={i === QUESTIONS.length - 1 ? 'Next: what you’re making.' : undefined}>
             {i > 0 && <Button quiet onClick={() => { setI(i - 1); setValue(String(p.request[QUESTIONS[i - 1].key] ?? '')); }}>← Back</Button>}
             <Button onClick={() => commit(i + 1)}>Skip</Button>
             <Button primary type="submit">{i === QUESTIONS.length - 1 ? 'Continue' : 'Next'}</Button>

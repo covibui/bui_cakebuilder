@@ -66,6 +66,8 @@ export interface Project {
   request: Request;
   flavors: FlavorPick;
   size: Size;
+  /** Bake timeline spread: 1, 2 or 3 days. Unset = as many days as the parts need. */
+  bakeDays?: 1 | 2 | 3;
   createdAt: number;
   updatedAt: number;
 }
@@ -103,6 +105,8 @@ export interface Component {
   makeAheadDay: number; // 0 = serving day, -1 = day before, -2 and -3 for entremet
   recipeId: ID | null;
   feeds: Feed[];
+  /** Position in the parts list on the inside step (user reorder). */
+  order?: number;
 }
 
 /** One band in the cross-section, bottom to top. */
