@@ -157,7 +157,6 @@ body {
 .torn-page {
   --tear: 10px;
   clip-path: polygon(0 var(--tear), 5% 0, 10% var(--tear), 15% 0, 20% var(--tear), 25% 0, 30% var(--tear), 35% 0, 40% var(--tear), 45% 0, 50% var(--tear), 55% 0, 60% var(--tear), 65% 0, 70% var(--tear), 75% 0, 80% var(--tear), 85% 0, 90% var(--tear), 95% 0, 100% var(--tear), 100% 100%, 0 100%);
-  background-image: repeating-linear-gradient(transparent 0 31px, color-mix(in srgb, var(--latte) 55%, transparent) 31px 32px);
 }
 
 /* Build loading: cake → flash → polaroid. */

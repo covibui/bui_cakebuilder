@@ -42,3 +42,30 @@ describe('bake days', () => {
     expect(squeezedParts(p, parts).map((x) => x.name)).toEqual(['Sponge', 'Curd']);
   });
 });
+
+import { equipmentFor } from '../equipment';
+
+describe('supplies: equipment', () => {
+  const p = blankProject();
+  it('lists a springform for a cheesecake', () => {
+    const items = equipmentFor({ ...p, dessertType: 'cheesecake', variant: 'baked', size: { ...p.size, tiers: [{ sizeIn: 9, layers: 1 }] } }, []);
+    expect(items.find((i) => i.id === 'pan-springform-9')?.need).toBe('must');
+    expect(items.some((i) => i.id === 'roasting-pan')).toBe(true);
+  });
+  it('needs a mixer for buttercream, with a by-hand swap', () => {
+    const mixer = equipmentFor(p, [c({ name: 'Buttercream', kind: 'frosting' })]).find((i) => i.id === 'mixer');
+    expect(mixer?.need).toBe('must');
+    expect(mixer?.swap).toMatch(/whisk/i);
+    expect(mixer?.usedBy).toEqual(['Buttercream']);
+  });
+  it('sizes pans per tier and adds boards and dowels for stacking', () => {
+    const two = { ...p, size: { ...p.size, shape: 'round' as const, tiers: [{ sizeIn: 6, layers: 3 }, { sizeIn: 8, layers: 3 }] } };
+    const items = equipmentFor(two, [c({ name: 'Sponge' }), c({ name: 'Buttercream', kind: 'frosting' })]);
+    expect(items.filter((i) => i.group === 'pans').map((i) => [i.name, i.qty])).toEqual([['6 in round pan', 3], ['8 in round pan', 3]]);
+    expect(items.find((i) => i.id === 'dowels')?.qty).toBe(4);
+    expect(items.find((i) => i.id === 'cake-boards')?.qty).toBe(2);
+  });
+  it('ignores parts that are switched off', () => {
+    expect(equipmentFor(p, [c({ name: 'Buttercream', kind: 'frosting', included: false })]).some((i) => i.id === 'mixer')).toBe(false);
+  });
+});

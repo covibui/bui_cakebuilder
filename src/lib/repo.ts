@@ -237,3 +237,14 @@ export function useProject(id: string | null): Bundle | null | undefined {
     };
   }, [id]);
 }
+
+/** Ids of equipment the baker has said they own. */
+export function useKitchen(): Set<string> | undefined {
+  const rows = useLiveQuery(() => db().kitchen.toArray(), []);
+  return rows ? new Set(rows.map((r) => r.id)) : undefined;
+}
+
+export async function setHaveIt(id: string, name: string, have: boolean) {
+  if (have) await db().kitchen.put({ id, name, updatedAt: Date.now() });
+  else await db().kitchen.delete(id);
+}

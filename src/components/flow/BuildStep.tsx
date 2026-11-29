@@ -3,18 +3,62 @@
 import { useEffect, useState } from 'react';
 import type { Bundle } from '@/lib/repo';
 import { bakeTimeline, componentGaps, planComponents, shoppingList, squeezedParts } from '@/lib/plan';
-import { saveProject } from '@/lib/repo';
+import { saveProject, setHaveIt, useKitchen } from '@/lib/repo';
+import { equipmentFor, type EquipmentItem } from '@/lib/equipment';
 import { Sticker } from './TypeStep';
 import { displayAmount } from '@/lib/units';
 import { DESSERT_LABEL } from '@/lib/templates';
 import { processTips } from '@/lib/processRules';
-import { Button, Card, FieldLabel, H1, H2, NextRow, Note, Segmented } from '@/components/ui';
+import { Button, Card, FieldLabel, H1, H2, NextRow, Note, Segmented, Tag } from '@/components/ui';
 import { closestCakeColor } from '@/lib/cakeColors';
 import type { Component } from '@/lib/types';
 import { sectionForm } from '@/lib/styles';
 import { CitationKey, CitationProvider, CitedText, CrossSection, Mark, UnitToggle, useUnitPref } from '@/components/recipe';
 import { HandoffPanel, RecipeSource } from '@/components/sources';
 import type { StepProps } from './ProjectFlow';
+
+/** Supplies: equipment first (a missing springform stops the bake; groceries don't), then ingredients. */
+function Supplies({ equipment, kitchen, children }: { equipment: EquipmentItem[]; kitchen: Set<string>; children: React.ReactNode }) {
+  const must = equipment.filter((e) => e.need === 'must');
+  const helps = equipment.filter((e) => e.need === 'helps');
+  const missing = must.filter((e) => !kitchen.has(e.id));
+  const row = (e: EquipmentItem) => {
+    const have = kitchen.has(e.id);
+    return (
+      <li key={e.id} className="flex gap-3 border-b border-dashed border-latte py-2.5">
+        <input type="checkbox" id={`have-${e.id}`} className="mt-1 h-5 w-5 shrink-0 accent-ribbon" checked={have} onChange={() => setHaveIt(e.id, e.name, !have)} />
+        <label htmlFor={`have-${e.id}`} className={`min-w-0 flex-1 ${have ? 'opacity-60' : ''}`}>
+          <b className={have ? 'line-through' : ''}>{e.name}{e.qty && e.qty > 1 ? ` × ${e.qty}` : ''}</b>
+          <span className="block text-sm">{e.why}</span>
+          {e.swap && !have && <span className="block text-xs text-espresso-muted">Don’t have it? {e.swap}</span>}
+          {e.usedBy.length > 0 && <span className="block text-xs text-espresso-muted">For: {e.usedBy.join(', ')}</span>}
+        </label>
+      </li>
+    );
+  };
+  return (
+    <div className="torn-page bg-paper px-5 pb-6 pt-8 shadow-paper">
+      <p className="font-display text-xl font-bold">Supplies</p>
+      <p className="mb-4 text-sm text-espresso-muted">
+        {missing.length ? `${missing.length} must-have ${missing.length === 1 ? 'tool' : 'tools'} to get before you bake.` : 'You have every must-have tool.'} Tick what you own. It’s remembered for your next cake.
+      </p>
+      <section aria-labelledby="eq-h" className="mb-6">
+        <h3 id="eq-h" className="flex items-center gap-2 font-display text-lg font-bold">Equipment <Tag tone="rose">You’ll need</Tag></h3>
+        <ul>{must.map(row)}</ul>
+        {helps.length > 0 && (
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-bold">Makes it easier ({helps.length})</summary>
+            <ul>{helps.map(row)}</ul>
+          </details>
+        )}
+      </section>
+      <section aria-labelledby="ing-h">
+        <h3 id="ing-h" className="font-display text-lg font-bold">Ingredients</h3>
+        {children}
+      </section>
+    </div>
+  );
+}
 
 type Tab = 'recipe' | 'section' | 'shop' | 'time';
 
@@ -52,6 +96,8 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
   const days = bakeTimeline(p, bundle.components);
   const missing = included.filter((c) => !c.recipeId);
   const squeezed = squeezedParts(p, bundle.components);
+  const gear = equipmentFor(p, bundle.components);
+  const kitchen = useKitchen() ?? new Set<string>();
   const tips = processTips(p);
   const pans = p.size.shape === 'sheet' ? '9×13 in sheet' : p.size.shape === 'jelly-roll' ? '10×15 in jelly roll pan' : p.size.shape === 'bundt' || p.size.shape === 'tube' ? `${p.size.tiers[0]?.sizeIn ?? 10} in ${p.size.shape} pan` : p.size.tiers.map((t) => (p.size.shape === 'cupcake' ? `${t.sizeIn} cupcakes` : `${t.sizeIn} in ${p.size.shape} × ${t.layers}`)).join(' + ');
 
@@ -108,7 +154,7 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
         </figure>
 
         <div className="flex min-w-0 flex-col gap-5">
-            <Segmented label="View" value={tab} onChange={setTab} options={[['recipe', 'Written recipe'], ['section', '2D cross-section'], ['shop', 'Shopping list'], ['time', 'Bake timeline']]} />
+            <Segmented label="View" value={tab} onChange={setTab} options={[['recipe', 'Written recipe'], ['section', '2D cross-section'], ['shop', 'Supplies'], ['time', 'Bake timeline']]} />
 
             {gaps.map((g) => <Note key={g} tone="warn">{g}</Note>)}
             {tips.length > 0 && (
@@ -187,10 +233,9 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
             )}
 
             {tab === 'shop' && (
-              <div className="torn-page bg-paper px-5 pb-6 pt-8 shadow-paper">
-                <p className="mb-3 font-display text-xl font-bold">Shopping list</p>
+              <Supplies equipment={gear} kitchen={kitchen}>
                 {shop.length === 0 ? (
-                  <p className="text-espresso-muted">Add recipes to build the shopping list.</p>
+                  <p className="text-sm text-espresso-muted">Add recipes to list the ingredients.</p>
                 ) : (
                   <ul>
                     {shop.map((it) => (
@@ -204,7 +249,7 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
                     ))}
                   </ul>
                 )}
-              </div>
+              </Supplies>
             )}
 
             {tab === 'time' && (
