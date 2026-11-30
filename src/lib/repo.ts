@@ -238,6 +238,18 @@ export function useProject(id: string | null): Bundle | null | undefined {
   }, [id]);
 }
 
+/** Every cake's parts, by project, ordered for drawing (the display case shows each cake). */
+export function useAllComponents(): Map<string, Component[]> | undefined {
+  return useLiveQuery(async () => {
+    const all = await db().components.toArray();
+    const by = new Map<string, Component[]>();
+    for (const c of all.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name))) {
+      by.set(c.projectId, [...(by.get(c.projectId) ?? []), c]);
+    }
+    return by;
+  }, []);
+}
+
 /** Ids of equipment the baker has said they own. */
 export function useKitchen(): Set<string> | undefined {
   const rows = useLiveQuery(() => db().kitchen.toArray(), []);

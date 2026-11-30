@@ -184,3 +184,9 @@ body {
   background-color: #fff3b8;
   -webkit-mask: var(--scallop); mask: var(--scallop);
 }
+
+/* Bakery display case: each cake's picture sits on the card at a fixed height. */
+.case-photo { height: 86px; display: flex; align-items: flex-end; justify-content: center; margin: 8px 0 6px; }
+.case-photo > * { max-height: 100%; }
+.case-photo svg { height: 100%; width: auto; max-width: 100%; }
+.case-photo-lg { height: 72px; }
