@@ -180,8 +180,9 @@ export function NextRow({ hint, children }: { hint?: ReactNode; children: ReactN
 /** Top bar on every screen: logo, the cake's name and save state, then actions. */
 export function AppBar({ title, saved, children }: { title?: string; saved?: boolean; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 bg-paper/95 shadow-paper backdrop-blur">
-      <div aria-hidden className="h-[6px] w-full [background:radial-gradient(circle_at_10px_0,var(--rose)_6px,transparent_6.5px)_0_0/20px_6px]" />
+    <header className="sticky top-0 z-30 bg-paper drop-shadow-[0_6px_8px_rgba(74,52,44,0.12)]">
+      {/* Wide scalloped edge with an espresso stroke, as on every hi-fi screen. */}
+      <div aria-hidden className="absolute inset-x-0 -bottom-6 h-6 [background:radial-gradient(ellipse_48px_24px_at_48px_0,#FFFFFF_0_92%,var(--espresso)_93%_98%,transparent_99%)_0_0/96px_24px_repeat-x]" />
       <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-5 py-3">
         <Link href="/" className="shrink-0 font-display text-xl font-bold text-ribbon">Cake Builder</Link>
         {title && <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-espresso">{title}</span>}
