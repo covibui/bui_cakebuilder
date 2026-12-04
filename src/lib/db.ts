@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { BakeLog, Citation, Component, Flavor, Layer, Project, Recipe } from './types';
+import type { BakeLog, Citation, KitchenItem, Component, Flavor, Layer, Project, Recipe } from './types';
 import { SEED_FLAVORS } from './flavors';
 import { flavorColor } from './cakeColors';
 
@@ -12,6 +12,8 @@ export class CakeDB extends Dexie {
   citations!: Dexie.Table<Citation, [string, string]>;
   bakeLogs!: EntityTable<BakeLog, 'id'>;
   flavors!: EntityTable<Flavor, 'id'>;
+  /** Equipment the baker owns (EquipmentItem.id). Shared by every cake on this device. */
+  kitchen!: EntityTable<KitchenItem, 'id'>;
 
   constructor() {
     super('cake-builder');
@@ -30,6 +32,8 @@ export class CakeDB extends Dexie {
         if (!f.color) f.color = flavorColor(f.name, f.category);
       }),
     );
+    // v3: the baker's kitchen, for the Supplies list ("Have it").
+    this.version(3).stores({ kitchen: 'id' });
     this.on('populate', (tx) => {
       tx.table('flavors').bulkAdd(SEED_FLAVORS);
     });

@@ -237,3 +237,34 @@ export function useProject(id: string | null): Bundle | null | undefined {
     };
   }, [id]);
 }
+
+/** Every cake's parts, by project, ordered for drawing (the display case shows each cake). */
+export function useAllComponents(): Map<string, Component[]> | undefined {
+  return useLiveQuery(async () => {
+    const all = await db().components.toArray();
+    const by = new Map<string, Component[]>();
+    for (const c of all.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name))) {
+      by.set(c.projectId, [...(by.get(c.projectId) ?? []), c]);
+    }
+    return by;
+  }, []);
+}
+
+/** Ids of equipment the baker has said they own. */
+export function useKitchen(): Set<string> | undefined {
+  const rows = useLiveQuery(() => db().kitchen.toArray(), []);
+  return rows ? new Set(rows.map((r) => r.id)) : undefined;
+}
+
+export async function setHaveIt(id: string, name: string, have: boolean) {
+  if (have) await db().kitchen.put({ id, name, updatedAt: Date.now() });
+  else await db().kitchen.delete(id);
+}
+
+/** Edit one step's words while baking. Citation marks are dropped: the step is now the baker's own. */
+export async function editRecipeStep(recipeId: string, index: number, text: string) {
+  const r = await db().recipes.get(recipeId);
+  if (!r || !r.steps[index]) return;
+  const steps = r.steps.map((s, i) => (i === index ? { ...s, text } : s));
+  await db().recipes.put({ ...r, steps, updatedAt: Date.now() });
+}

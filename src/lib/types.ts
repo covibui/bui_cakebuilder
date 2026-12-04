@@ -199,3 +199,10 @@ export interface Flavor {
   sources: { title: string; url: string }[];
   color: CakeColor; // cake-* token; custom flavors borrow the closest by ingredient
 }
+
+/** Equipment the baker has at home. id = EquipmentItem.id (lib/equipment.ts). */
+export interface KitchenItem {
+  id: string;
+  name: string;
+  updatedAt: number;
+}

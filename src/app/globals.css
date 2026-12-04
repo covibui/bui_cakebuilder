@@ -131,6 +131,7 @@
   --font-display: "Poppins", system-ui, sans-serif;
   --font-accent: "Roboto", system-ui, sans-serif;
   --font-body: "Nunito", system-ui, sans-serif;
+  --font-hand: "Caveat", cursive;
   --radius-xs: 3px;
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -157,7 +158,6 @@ body {
 .torn-page {
   --tear: 10px;
   clip-path: polygon(0 var(--tear), 5% 0, 10% var(--tear), 15% 0, 20% var(--tear), 25% 0, 30% var(--tear), 35% 0, 40% var(--tear), 45% 0, 50% var(--tear), 55% 0, 60% var(--tear), 65% 0, 70% var(--tear), 75% 0, 80% var(--tear), 85% 0, 90% var(--tear), 95% 0, 100% var(--tear), 100% 100%, 0 100%);
-  background-image: repeating-linear-gradient(transparent 0 31px, color-mix(in srgb, var(--latte) 55%, transparent) 31px 32px);
 }
 
 /* Build loading: cake → flash → polaroid. */
@@ -169,3 +169,24 @@ body {
 @keyframes intro-flash { 0%, 45% { opacity: 0; } 55% { opacity: .95; } 80%, 100% { opacity: 0; } }
 @keyframes intro-polaroid { 0%, 55% { opacity: 0; transform: translateY(8px) rotate(-2deg); } 75%, 100% { opacity: 1; transform: translateY(0) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .bake-intro * { animation: none !important; } }
+
+/* Cake snapshots sit in a real polaroid: cream wall, wood table. */
+.polaroid { position: relative; aspect-ratio: 1 / 1.08; background: url(/polaroid.jpg) center / 100% 100% no-repeat; }
+.polaroid-photo { position: absolute; left: 6.5%; right: 6.5%; top: 6%; bottom: 17.6%; display: flex; align-items: flex-end; justify-content: center; padding: 0 4% 3%; }
+.polaroid-photo > * { max-height: 100%; }
+.polaroid-photo svg { height: 100%; width: auto; max-width: 100%; }
+.polaroid-caption { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font-family: var(--font-hand); font-size: 1.6rem; font-weight: 700; }
+
+/* Ingredients on a yellow legal pad with a reverse-scallop edge. */
+.legal-pad {
+  --scallop: radial-gradient(circle 9px at 11px 0, #0000 96%, #000) 0 0 / 22px 51% repeat-x, radial-gradient(circle 9px at 11px 100%, #0000 96%, #000) 0 100% / 22px 51% repeat-x;
+  background: linear-gradient(90deg, transparent 38px, #e58c8c 38px 39.5px, transparent 39.5px), repeating-linear-gradient(#fff3b8 0 29px, #c9d8e6 29px 30px);
+  background-color: #fff3b8;
+  -webkit-mask: var(--scallop); mask: var(--scallop);
+}
+
+/* Bakery display case: each cake's picture sits on the card at a fixed height. */
+.case-photo { height: 86px; display: flex; align-items: flex-end; justify-content: center; margin: 8px 0 6px; }
+.case-photo > * { max-height: 100%; }
+.case-photo svg { height: 100%; width: auto; max-width: 100%; }
+.case-photo-lg { height: 72px; }

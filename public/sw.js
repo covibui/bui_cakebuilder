@@ -1,7 +1,7 @@
 // Offline support: saved cakes live in IndexedDB on the device; this caches the app itself
 // so the build and cook mode open with no connection. Recipe links and the Claude handoff still need one.
-const CACHE = 'cake-builder-v1';
-const SHELL = ['/', '/project', '/logs', '/manifest.webmanifest'];
+const CACHE = 'cake-builder-v2';
+const SHELL = ['/', '/project', '/logs', '/manifest.webmanifest', '/kitchen.jpg', '/polaroid.jpg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

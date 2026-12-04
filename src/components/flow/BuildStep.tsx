@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import type { Bundle } from '@/lib/repo';
 import { bakeTimeline, componentGaps, planComponents, shoppingList, squeezedParts } from '@/lib/plan';
-import { saveProject } from '@/lib/repo';
+import { saveProject, setHaveIt, useKitchen } from '@/lib/repo';
+import { equipmentFor, type EquipmentItem } from '@/lib/equipment';
 import { Sticker } from './TypeStep';
 import { displayAmount } from '@/lib/units';
 import { DESSERT_LABEL } from '@/lib/templates';
@@ -15,6 +16,62 @@ import { sectionForm } from '@/lib/styles';
 import { CitationKey, CitationProvider, CitedText, CrossSection, Mark, UnitToggle, useUnitPref } from '@/components/recipe';
 import { HandoffPanel, RecipeSource } from '@/components/sources';
 import type { StepProps } from './ProjectFlow';
+
+/** Built from a request: a small pink envelope with their words sticking out. */
+function RequestEnvelope({ who, words }: { who: string; words: string }) {
+  return (
+    <div role="img" aria-label={`${who || 'Their'} original request: ${words}`} className="absolute -bottom-8 -right-3 z-[3] h-[124px] w-[124px] rotate-[7deg] scale-[.85] sm:-left-16 sm:bottom-6 sm:right-auto sm:-rotate-[8deg] sm:scale-100">
+      <div className="absolute inset-x-2.5 top-0 h-[90px] -rotate-[4deg] overflow-hidden border border-latte bg-paper px-2 py-1.5 font-hand text-base font-semibold leading-[17px] shadow-sm">
+        {who ? `${who}: ` : ''}“{words}”
+      </div>
+      <div className="absolute inset-x-0 bottom-0 h-[66px] rounded bg-rose shadow-[0_4px_8px_rgba(74,52,44,.2)] [background:linear-gradient(to_top_right,#EBB2BC_50%,transparent_50.5%)_left/50%_100%_no-repeat,linear-gradient(to_top_left,#EBB2BC_50%,transparent_50.5%)_right/50%_100%_no-repeat,var(--rose)]" />
+      <span aria-hidden className="absolute bottom-5 left-1/2 -ml-[9px] h-[18px] w-[18px] rounded-full bg-ribbon text-center text-[10px] leading-[18px] text-white">♥</span>
+    </div>
+  );
+}
+
+/** Supplies: equipment first (a missing springform stops the bake; groceries don't), then ingredients. */
+function Supplies({ equipment, kitchen, children }: { equipment: EquipmentItem[]; kitchen: Set<string>; children: React.ReactNode }) {
+  const must = equipment.filter((e) => e.need === 'must');
+  const helps = equipment.filter((e) => e.need === 'helps');
+  const missing = must.filter((e) => !kitchen.has(e.id));
+  const row = (e: EquipmentItem, i: number) => {
+    const have = kitchen.has(e.id);
+    return (
+      <li key={e.id} className="flex gap-3 py-1.5">
+        <input type="checkbox" id={`have-${e.id}`} className="mt-1.5 h-5 w-5 shrink-0 accent-ribbon" style={{ rotate: `${[-2, 1.5, -1, 2][i % 4]}deg` }} checked={have} onChange={() => setHaveIt(e.id, e.name, !have)} />
+        <label htmlFor={`have-${e.id}`} className="min-w-0 flex-1">
+          <span className={`block font-hand text-2xl font-semibold leading-7 ${have ? 'line-through decoration-2 opacity-55' : ''}`}>{e.name}{e.qty && e.qty > 1 ? ` × ${e.qty}` : ''}</span>
+          <span className="block text-[13px] leading-[18px] text-espresso-muted">{e.why}</span>
+          {e.swap && !have && <span className="block font-hand text-lg leading-[22px] text-ribbon">Don’t have it? {e.swap}</span>}
+        </label>
+      </li>
+    );
+  };
+  return (
+    <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+      <section aria-labelledby="eq-h" className="min-w-0">
+        <h3 id="eq-h" className="font-hand text-4xl font-bold leading-10">Equipment</h3>
+        <p className="mb-2 text-sm text-espresso-muted">
+          {missing.length ? `${missing.length} to get before you bake.` : 'You have every must-have tool.'} Tick what you own. It’s remembered for your next cake.
+        </p>
+        <ul>{must.map(row)}</ul>
+        {helps.length > 0 && (
+          <details className="mt-3">
+            <summary className="cursor-pointer font-hand text-[22px] leading-[26px]">makes it easier ({helps.length})</summary>
+            <ul>{helps.map(row)}</ul>
+          </details>
+        )}
+      </section>
+      <section aria-labelledby="ing-h" className="min-w-0 rotate-[.6deg] drop-shadow-[0_6px_10px_rgba(74,52,44,.18)]">
+        <div className="legal-pad py-8 pl-[52px] pr-5">
+          <h3 id="ing-h" className="mb-2 font-display text-xl font-bold">Ingredients</h3>
+          {children}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 type Tab = 'recipe' | 'section' | 'shop' | 'time';
 
@@ -52,6 +109,8 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
   const days = bakeTimeline(p, bundle.components);
   const missing = included.filter((c) => !c.recipeId);
   const squeezed = squeezedParts(p, bundle.components);
+  const gear = equipmentFor(p, bundle.components);
+  const kitchen = useKitchen() ?? new Set<string>();
   const tips = processTips(p);
   const pans = p.size.shape === 'sheet' ? '9×13 in sheet' : p.size.shape === 'jelly-roll' ? '10×15 in jelly roll pan' : p.size.shape === 'bundt' || p.size.shape === 'tube' ? `${p.size.tiers[0]?.sizeIn ?? 10} in ${p.size.shape} pan` : p.size.tiers.map((t) => (p.size.shape === 'cupcake' ? `${t.sizeIn} cupcakes` : `${t.sizeIn} in ${p.size.shape} × ${t.layers}`)).join(' + ');
 
@@ -78,8 +137,9 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
         <div className="bake-intro relative">
           <Sticker name="round" size={120} className="bake-intro-cake" />
           <span aria-hidden className="bake-intro-flash" />
-          <figure className="bake-intro-polaroid absolute inset-0 m-auto h-fit w-56 -rotate-2 bg-paper p-3 pb-10 shadow-polaroid">
-            <CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} />
+          <figure className="bake-intro-polaroid polaroid absolute inset-0 m-auto h-fit w-56 -rotate-2 shadow-polaroid">
+            <div className="polaroid-photo"><CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} bare /></div>
+            <figcaption className="polaroid-caption">your cake ♡</figcaption>
           </figure>
         </div>
       </div>
@@ -100,15 +160,20 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
           <UnitToggle pref={pref} setPref={setPref} />
         </header>
 
-        <figure className="mx-auto flex w-full max-w-sm -rotate-1 flex-col gap-3 bg-paper p-4 shadow-polaroid">
-          <CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} />
-          <figcaption className="flex justify-center">
-            <Button small onClick={() => go(p.buildMode === 'blank' ? 'blank' : 'comp')}>✎ Edit cake</Button>
-          </figcaption>
-        </figure>
+        <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3">
+          <figure className="polaroid w-full -rotate-1 shadow-polaroid">
+            <div className="polaroid-photo"><CrossSection components={bundle.components} size={p.size} form={sectionForm(p)} bare /></div>
+            <figcaption className="polaroid-caption">{p.request.forWho ? `for ${p.request.forWho} ♡` : 'your cake ♡'}</figcaption>
+            {p.request.words && <RequestEnvelope who={p.request.forWho} words={p.request.words} />}
+          </figure>
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+            {included.map((c) => <li key={c.id} className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-3 rounded-xs" style={{ background: `var(--${closestCakeColor(c.name, c.kind)})` }} />{c.name}</li>)}
+          </ul>
+          <Button small onClick={() => go(p.buildMode === 'blank' ? 'blank' : 'comp')}>✎ Edit cake</Button>
+        </div>
 
         <div className="flex min-w-0 flex-col gap-5">
-            <Segmented label="View" value={tab} onChange={setTab} options={[['recipe', 'Written recipe'], ['section', '2D cross-section'], ['shop', 'Shopping list'], ['time', 'Bake timeline']]} />
+            <Segmented label="View" value={tab} onChange={setTab} options={[['recipe', 'Written recipe'], ['section', '2D cross-section'], ['shop', 'Supplies'], ['time', 'Bake timeline']]} />
 
             {gaps.map((g) => <Note key={g} tone="warn">{g}</Note>)}
             {tips.length > 0 && (
@@ -187,15 +252,14 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
             )}
 
             {tab === 'shop' && (
-              <div className="torn-page bg-paper px-5 pb-6 pt-8 shadow-paper">
-                <p className="mb-3 font-display text-xl font-bold">Shopping list</p>
+              <Supplies equipment={gear} kitchen={kitchen}>
                 {shop.length === 0 ? (
-                  <p className="text-espresso-muted">Add recipes to build the shopping list.</p>
+                  <p className="text-sm text-espresso-muted">Add recipes to list the ingredients.</p>
                 ) : (
                   <ul>
                     {shop.map((it) => (
-                      <li key={`${it.name}|${it.unit}`} className="flex flex-wrap justify-between gap-3 border-b border-dashed border-latte py-2.5">
-                        <span>
+                      <li key={`${it.name}|${it.unit}`} className="flex justify-between gap-3 py-2">
+                        <span className="min-w-0">
                           <b>{it.name}</b>
                           <span className="block text-xs text-espresso-muted">{it.usedBy.join(', ')}</span>
                         </span>
@@ -204,7 +268,7 @@ export default function BuildStep({ bundle, go }: { bundle: Bundle } & StepProps
                     ))}
                   </ul>
                 )}
-              </div>
+              </Supplies>
             )}
 
             {tab === 'time' && (

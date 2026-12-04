@@ -211,7 +211,7 @@ export function IsoPreview() {
 }
 
 /** Round cake in 3D with the front quarter cut away, or one slice. Layers carry their cake colors. */
-function IsoCrossSection({ components, size, highlight, labels }: { components: Component[]; size: Size; highlight?: string; labels: boolean }) {
+function IsoCrossSection({ components, size, highlight, labels, bare = false }: { components: Component[]; size: Size; highlight?: string; labels: boolean; bare?: boolean }) {
   // The cut cake only; the flat 2D cross-section is its own tab on the build (replaces the old Slice view).
   const bands = crossSection(components, size);
   if (!bands.length) return <p className="text-espresso-muted">Turn on a component to see the cross-section.</p>;
@@ -220,6 +220,7 @@ function IsoCrossSection({ components, size, highlight, labels }: { components: 
   }));
   const cake = buildIsoCake(iso, { labels, highlight, board: 'var(--latte-light)' });
   const legend = [...new Map(bands.map((x) => [x.componentId, x])).values()];
+  if (bare) return <IsoSvg cake={cake} title="Cake with a quarter cut away, showing the layers" />;
   return (
     <figure className="w-full">
       <IsoSvg cake={cake} title="Cake with a quarter cut away, showing the layers" />
@@ -238,9 +239,9 @@ function IsoCrossSection({ components, size, highlight, labels }: { components: 
   );
 }
 
-export function CrossSection({ components, size, highlight, scale = 1.4, form = 'stack', labels = false, onSelect }: { components: Component[]; size: Size; highlight?: string; scale?: number; form?: 'stack' | 'swirl' | 'iso'; labels?: boolean; onSelect?: (componentId: string) => void }) {
+export function CrossSection({ components, size, highlight, scale = 1.4, form = 'stack', labels = false, onSelect, bare = false }: { components: Component[]; size: Size; highlight?: string; scale?: number; form?: 'stack' | 'swirl' | 'iso'; labels?: boolean; onSelect?: (componentId: string) => void; /** Just the picture (for polaroids): no legend or caption. */ bare?: boolean }) {
   if (form === 'swirl') return <Swirl components={components} highlight={highlight} scale={Math.min(scale, 1.4) / 1.4} />;
-  if (form === 'iso') return <IsoCrossSection components={components} size={size} highlight={highlight} labels={labels} />;
+  if (form === 'iso') return <IsoCrossSection components={components} size={size} highlight={highlight} labels={labels} bare={bare} />;
   const bands = crossSection(components, size);
   if (!bands.length) return <p className="text-espresso-muted">Turn on a component to see the cross-section.</p>;
   return (

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Bundle } from '@/lib/repo';
-import { saveProject } from '@/lib/repo';
+import { editRecipeStep, saveProject } from '@/lib/repo';
 import { bakeTimeline, planComponents } from '@/lib/plan';
 import { displayAmount } from '@/lib/units';
 import type { Step as RecipeStep } from '@/lib/types';
@@ -59,9 +60,41 @@ function useTimer() {
   };
 }
 
-export default function CookStep({ bundle, go }: { bundle: Bundle } & StepProps) {
+/** Plain words of a step, without {A1|…} citation marks. */
+const plain = (t: string) => t.replace(/\{[A-Z]+\d+\|([^}]*)\}/g, '$1');
+
+/** ✎ Edit on a step: fix a time or a word mid-bake. Saves to the recipe. */
+function StepEditor({ recipeId, index, text, children }: { recipeId: string; index: number; text: string; children: React.ReactNode }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  if (!recipeId) return <>{children}</>;
+  if (draft === null) {
+    return (
+      <>
+        {children}
+        <Button small quiet className="ml-2 border-[1.5px] border-dashed border-latte" onClick={() => setDraft(plain(text))} aria-label="Edit this step">✎ Edit</Button>
+      </>
+    );
+  }
+  return (
+    <span className="mt-1 flex flex-col gap-2">
+      <textarea className="w-full rounded-md border-2 border-latte bg-white p-2 text-base" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Step text" autoFocus />
+      <span className="flex gap-2">
+        <Button small primary onClick={async () => { await editRecipeStep(recipeId, index, draft.trim()); setDraft(null); }} disabled={!draft.trim()}>Save step</Button>
+        <Button small onClick={() => setDraft(null)}>Cancel</Button>
+      </span>
+    </span>
+  );
+}
+
+export default function CookStep({ bundle }: { bundle: Bundle } & StepProps) {
   const p = bundle.project;
+  const router = useRouter();
   useWakeLock();
+  // Finishing goes to Your cakes. Notes on how it went are optional, from the saved cake.
+  const finish = async () => {
+    await saveProject({ ...p, status: 'baked' });
+    router.push('/');
+  };
   const [view, setView] = useState<'card' | 'walk'>('card');
   const [i, setI] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -143,8 +176,10 @@ export default function CookStep({ bundle, go }: { bundle: Bundle } & StepProps)
                           <ol className="list-decimal pl-5 leading-7">
                             {x.recipe.steps.map((s, k) => (
                               <li key={k} className="py-1">
-                                <CitedText text={s.text} recipeId={x.recipe.id} citations={bundle.citations} />
-                                {s.timer && <Button small className="ml-2" onClick={() => t.start(s.timer!.label, s.timer!.seconds)}>⏱ {fmt(s.timer.seconds)}</Button>}
+                                <StepEditor recipeId={x.recipe.id} index={k} text={s.text}>
+                                  <CitedText text={s.text} recipeId={x.recipe.id} citations={bundle.citations} />
+                                  {s.timer && <Button small className="ml-2" onClick={() => t.start(s.timer!.label, s.timer!.seconds)}>⏱ {fmt(s.timer.seconds)}</Button>}
+                                </StepEditor>
                               </li>
                             ))}
                           </ol>
@@ -154,8 +189,8 @@ export default function CookStep({ bundle, go }: { bundle: Bundle } & StepProps)
                   ))}
                 </div>
               ))}
-              <NextRow hint="Next: log what worked, so the next bake starts smarter.">
-                <Button primary onClick={() => go('log')}>Done baking: log it →</Button>
+              <NextRow hint="Next: back to your cakes. Notes on how it went are optional, any time.">
+                <Button primary onClick={finish}>Done baking →</Button>
               </NextRow>
             </div>
           ) : (
@@ -176,10 +211,17 @@ export default function CookStep({ bundle, go }: { bundle: Bundle } & StepProps)
                   ) : null,
                 )}
               </ol>
-              {cur.step.timer && <div><Button onClick={() => t.start(cur.step.timer!.label, cur.step.timer!.seconds)}>Start timer · {fmt(cur.step.timer.seconds)}</Button></div>}
+              <div className="flex flex-wrap items-start gap-2">
+                {cur.step.timer && <Button onClick={() => t.start(cur.step.timer!.label, cur.step.timer!.seconds)}>Start timer · {fmt(cur.step.timer.seconds)}</Button>}
+                {cur.recipeId && (
+                  <StepEditor key={`${cur.recipeId}-${i}`} recipeId={cur.recipeId} index={plans.find((x) => x.recipe.id === cur.recipeId)?.recipe.steps.indexOf(cur.step) ?? -1} text={cur.step.text}>
+                    <span className="text-sm text-espresso-muted">Change a time or a word. It saves to this recipe.</span>
+                  </StepEditor>
+                )}
+              </div>
               <NextRow hint={last ? 'Last step.' : `Up next: ${items[i + 1]?.component ?? ''}`}>
                 <Button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>← Back</Button>
-                <Button primary onClick={() => (last ? go('log') : setI(i + 1))}>{last ? 'Finish and log it' : 'Next step →'}</Button>
+                <Button primary onClick={() => (last ? finish() : setI(i + 1))}>{last ? 'Done baking →' : 'Next step →'}</Button>
               </NextRow>
             </Card>
           )}
